@@ -9,7 +9,7 @@ from textual import work
 
 from cleaner.CleanerEngine import cleanSelectedCache
 from ui.ReportScreen import ReportScreen
-from core.CleaningResult import CleaningStatus
+from core.CleaningResult import CleaningResult, CleaningStatus
 
 class CleaningScreen(Screen):
 
@@ -109,9 +109,13 @@ class CleaningScreen(Screen):
 
                 )
 
-            except Exception:
-
-                self.results[cache] = False
+            except Exception as error:
+                # Error par bhi same result object rakhenge, taaki .status crash na ho.
+                self.results[cache] = CleaningResult(
+                    status=CleaningStatus.FAILED,
+                    failed=1,
+                    message=str(error)
+                )
 
             progress.advance(
 

@@ -8,6 +8,7 @@ from textual.containers import Vertical
 from core.RecommendationEngine import RecommendationEngine
 from core.AutoDetection import AutoDetectionEngine
 from core.ConfigManager import ConfigManager
+from core.CleaningResult import CleaningStatus
 
 from Scanner.parallelScan import ParallelScan
 
@@ -26,6 +27,9 @@ class ReportScreen(Screen):
 
         success = 0
         failed = 0
+        partial = 0
+        nothing = 0
+        unsupported = 0
 
         report = ""
 
@@ -34,19 +38,31 @@ class ReportScreen(Screen):
         report += "Cleaning Report\n"
         report += "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
 
-        for cache, status in self.results.items():
-
-            if status:
-
-                report += f"✓ {cache}\n"
-
+        # Pehle True/False tha; ab actual result se har outcome alag dikhayenge.
+        for cache, result in self.results.items():
+            # Eligible cache successfully clean hua.
+            if result.status == CleaningStatus.SUCCESS:
+                status_text = "✓ SUCCESS"
                 success += 1
-
+            # Kuch items clean hue, lekin kuch fail ya skip hue.
+            elif result.status == CleaningStatus.PARTIAL:
+                status_text = "⚠ PARTIAL"
+                partial += 1
+            # Kuch eligible nahi mila; ise successful deletion nahi bolenge.
+            elif result.status == CleaningStatus.NOTHING_TO_CLEAN:
+                status_text = "– NOTHING TO CLEAN"
+                nothing += 1
+            # Cleaner abhi implemented ya supported nahi hai.
+            elif result.status == CleaningStatus.UNSUPPORTED:
+                status_text = "⚠ UNSUPPORTED"
+                unsupported += 1
             else:
-
-                report += f"✗ {cache}\n"
-
+                status_text = "✗ FAILED"
                 failed += 1
+
+            # Existing report layout mein outcome aur uska reason dikhayenge.
+            report += f"{cache}: {status_text}\n"
+            report += f"Details: {result.message}\n"
 
         report += "\n"
 
@@ -57,6 +73,9 @@ class ReportScreen(Screen):
         report += f"Success : {success}\n"
 
         report += f"Failed  : {failed}\n"
+        report += f"Partial : {partial}\n"
+        report += f"Nothing to clean : {nothing}\n"
+        report += f"Unsupported : {unsupported}\n"
 
         report += "\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
 
