@@ -3,7 +3,7 @@ from cleaner.Thumbnailcleaner import cleanThumbnailCache
 from cleaner.AptCleaner import CleanaptCheck
 from cleaner.ThrashCleaner import cleanThrash
 from cleaner.TempCleaner import cleanTempFiles
-
+from core.CleaningResult import CleaningResult,CleaningStatus
 from core.RecoveryLogger import RecoveryLogger
 
 
@@ -21,7 +21,7 @@ def cleanUserCache():
 
     )
 
-    return True
+    return False
 
 
 cleaners = {
@@ -40,65 +40,55 @@ cleaners = {
 
 }
 
-
 def cleanSelectedCache(selectedCache):
 
     results = {}
 
     for cache in selectedCache:
 
-        cleaner = cleaners.get(
+        cleaner = cleaners.get(cache)
 
-            cache
+        if cleaner is None:
+            results[cache] = CleaningResult(
+                status=CleaningStatus.UNSUPPORTED,
+                message="No cleaner available for this cache."
+            )
+            continue
 
-        )
+        try:
+            result = cleaner()
 
-        if cleaner:
-
-            try:
-
-                result = cleaner()
-
-                result = bool(result)
-
+            if isinstance(result, CleaningResult):
                 results[cache] = result
 
-                if result:
-
-                    RecoveryLogger.log(
-
-                        f"{cache} cleaned successfully."
-
-                    )
-
-                else:
-
-                    RecoveryLogger.log(
-
-                        f"{cache} cleaning completed with warnings."
-
-                    )
-
-            except Exception as e:
-
-                RecoveryLogger.log(
-
-                    f"{cache} cleaning failed : {e}"
-
+            elif result is True:
+                results[cache] = CleaningResult(
+                    status=CleaningStatus.SUCCESS,
+                    message="Legacy cleaner reported success. Item count unavailable."
                 )
 
-                print(e)
-
-                results[cache] = False
-
-        else:
+            else:
+                results[cache] = CleaningResult(
+                    status=CleaningStatus.FAILED,
+                    message="Cleaner did not report successful completion."
+                )
 
             RecoveryLogger.log(
-
-                f"No cleaner available for : {cache}"
-
+                f"{cache}: {results[cache].status.value}"
             )
 
-            results[cache] = False
+        except Exception as e:
+
+            RecoveryLogger.log(
+                f"{cache} cleaning failed: {e}"
+            )
+
+            results[cache] = CleaningResult(
+                status=CleaningStatus.FAILED,
+                failed=1,
+                message=str(e)
+            )
+
+            print(e)
 
     return results
