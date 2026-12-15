@@ -9,7 +9,7 @@ from textual import work
 
 from cleaner.CleanerEngine import cleanSelectedCache
 from ui.ReportScreen import ReportScreen
-
+from core.CleaningResult import CleaningStatus
 
 class CleaningScreen(Screen):
 
@@ -126,20 +126,33 @@ class CleaningScreen(Screen):
                 0.15
 
             )
-
+# adding here the cleanresult partial success failed one
         success = sum(
 
-            self.results.values()
+           1 for result in self.results.values()
+           if result.status==CleaningStatus.SUCCESS
 
         )
 
-        failed = self.total - success
+        partial=sum(1 for result in self.results.values()
+                    if result.status==CleaningStatus.PARTIAL)
+
+
+
+        failed = sum(1 for result in self.results.values()
+                     if result.status==CleaningStatus.FAILED)
+
+        unsupported=sum(1 for result in self.results.values()
+                        if result.status==CleaningStatus.UNSUPPORTED)
+
+        nothing=sum(1 for result in self.results.values()
+                    if result.status==CleaningStatus.NOTHING_TO_CLEAN)
 
         status.update(
-
-            f"Completed | Success : {success}  Failed : {failed}"
-
-        )
+    f"Completed | Success: {success} | Partial: {partial} "
+    f"| Failed: {failed} | Unsupported: {unsupported} "
+    f"| Nothing to clean: {nothing}"
+)
 
         await asyncio.sleep(
 
